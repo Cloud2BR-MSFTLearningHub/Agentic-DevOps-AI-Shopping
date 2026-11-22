@@ -1,7 +1,7 @@
 # Demo: Zava AI Shopping Assistant <br/> Multi-Agent Architecture with A2A Protocol - Overview
 
-!!! warning "Important"
-    Disclaimer: This repository contains a demo of `Zava AI Shopping Assistant`, a multi-agent system implementing Agent-to-Agent (A2A) protocol for e-commerce. It features a fully automated `"Zero-Touch" deployment` pipeline orchestrated by Terraform, which `provisions infrastructure, ingests data, creates specialized AI agents with delegation patterns in MSFT Foundry, and deploys the complete A2A application stack.` Feel free to modify this as needed, it's just a reference. Please refer [TechWorkshop L300: AI Apps and Agents](https://microsoft.github.io/TechWorkshop-L300-AI-Apps-and-agents/), and if needed contact Microsoft directly: [Microsoft Sales and Support](https://support.microsoft.com/contactus?ContactUsExperienceEntryPointAssetId=S.HP.SMC-HOME) for more guidance. There are tons of free resources out there, all eager to support!
+> **Warning: Important**
+> Disclaimer: This repository contains a demo of `Zava AI Shopping Assistant`, a multi-agent system implementing Agent-to-Agent (A2A) protocol for e-commerce. It features a fully automated `"Zero-Touch" deployment` pipeline orchestrated by Terraform, which `provisions infrastructure, ingests data, creates specialized AI agents with delegation patterns in MSFT Foundry, and deploys the complete A2A application stack.` Feel free to modify this as needed, it's just a reference. Please refer [TechWorkshop L300: AI Apps and Agents](https://microsoft.github.io/TechWorkshop-L300-AI-Apps-and-agents/), and if needed contact Microsoft directly: [Microsoft Sales and Support](https://support.microsoft.com/contactus?ContactUsExperienceEntryPointAssetId=S.HP.SMC-HOME) for more guidance. There are tons of free resources out there, all eager to support!
 
 <details markdown="1">
 <summary><b>List of References</b> (Click to expand)</summary>
@@ -35,13 +35,13 @@
   <img width="950" alt="image" src="https://github.com/user-attachments/assets/886cca9f-9630-4d5f-aca1-b4d37a42fa2d" style="border: 2px solid #4CAF50; border-radius: 5px; padding: 5px;"/>
 </div>
 
-!!! warning "Important"
-    The deployment process typically takes 15-20 minutes
-
-    1. Pick a deployment approach (Container Apps or App Service)
-    2. Adjust [terraform.tfvars](https://github.com/Cloud2BR-MSFTLearningHub/Agentic-DevOps-AI-Shopping/blob/main/terraform-infrastructure/terraform.tfvars) values
-    2. Initialize terraform with `terraform init`. Click here to [understand more about the deployment process](./terraform-infrastructure/README.md)
-    3. Run `terraform apply`, you can also leverage `terraform apply -auto-approve`.
+> **Warning: Important**
+> The deployment process typically takes 15-20 minutes
+>
+> 1. Pick a deployment approach (Container Apps or App Service)
+> 2. Adjust [terraform.tfvars](https://github.com/Cloud2BR-MSFTLearningHub/Agentic-DevOps-AI-Shopping/blob/main/terraform-infrastructure/terraform.tfvars) values
+> 2. Initialize terraform with `terraform init`. Click here to [understand more about the deployment process](./terraform-infrastructure/README.md)
+> 3. Run `terraform apply`, you can also leverage `terraform apply -auto-approve`.
 
 ## Prerequisites
 
@@ -82,17 +82,17 @@
 
 </details>
 
-!!! tip
-    CLI alternative (register all required providers):
-
-    ```sh
-    for ns in Microsoft.Resources Microsoft.Authorization Microsoft.Storage Microsoft.CognitiveServices Microsoft.DocumentDB Microsoft.Search Microsoft.KeyVault Microsoft.ContainerRegistry Microsoft.ManagedIdentity Microsoft.App Microsoft.Web Microsoft.OperationalInsights Microsoft.Insights Microsoft.Portal; do
-      az provider register --namespace "$ns" --wait
-    done
-
-    # Only if you enable Defender options in terraform.tfvars:
-    az provider register --namespace Microsoft.Security --wait
-    ```
+> **Tip:**
+> CLI alternative (register all required providers):
+>
+> ```sh
+> for ns in Microsoft.Resources Microsoft.Authorization Microsoft.Storage Microsoft.CognitiveServices Microsoft.DocumentDB Microsoft.Search Microsoft.KeyVault Microsoft.ContainerRegistry Microsoft.ManagedIdentity Microsoft.App Microsoft.Web Microsoft.OperationalInsights Microsoft.Insights Microsoft.Portal; do
+>   az provider register --namespace "$ns" --wait
+> done
+>
+> # Only if you enable Defender options in terraform.tfvars:
+> az provider register --namespace Microsoft.Security --wait
+> ```
 
 ## Deployment Approaches (pick one)
 
@@ -121,18 +121,18 @@
 - **UI-visible diagnostics**: Correlated `error_id` responses and optional tracebacks via `A2A_DEBUG=true` for faster troubleshooting
 - **Optional A2A server included**: `src/a2a/` contains an A2A-style server framework, but it is not the default Container Apps entrypoint unless you deploy it explicitly
 
-!!! note
-    Visibility-first rollout (recommended for demos):
-
-    - Onboard **GitHub connector only** first to validate the Defender dashboards/workbooks.
-    - Onboard **Azure DevOps connector** only in a **sandbox org/project**.
-    - Keep **PR annotations OFF** initially (no write-back to PRs) until you decide to enable them.
+> **Note:**
+> Visibility-first rollout (recommended for demos):
+>
+> - Onboard **GitHub connector only** first to validate the Defender dashboards/workbooks.
+> - Onboard **Azure DevOps connector** only in a **sandbox org/project**.
+> - Keep **PR annotations OFF** initially (no write-back to PRs) until you decide to enable them.
 
 ## More Security with Microsoft Defender
 
-!!! warning "Important"
-    **Defender is enabled by default in this repo's Terraform defaults.** This can incur Azure costs (Defender plans) and will provision DevOps security connector resources that still require a one-time interactive authorization step for GitHub/Azure DevOps.
-    To opt out, explicitly set the related variables to `false` in [terraform-infrastructure/terraform.tfvars](https://github.com/Cloud2BR-MSFTLearningHub/Agentic-DevOps-AI-Shopping/blob/main/terraform-infrastructure/terraform.tfvars).
+> **Warning: Important**
+> **Defender is enabled by default in this repo's Terraform defaults.** This can incur Azure costs (Defender plans) and will provision DevOps security connector resources that still require a one-time interactive authorization step for GitHub/Azure DevOps.
+> To opt out, explicitly set the related variables to `false` in [terraform-infrastructure/terraform.tfvars](https://github.com/Cloud2BR-MSFTLearningHub/Agentic-DevOps-AI-Shopping/blob/main/terraform-infrastructure/terraform.tfvars).
 
 This repo supports two complementary “Defender” scenarios:
 
@@ -146,11 +146,11 @@ This repo supports two complementary “Defender” scenarios:
    - This is the feature area that provides the “central dashboard” experience for GHAS-like findings (code scanning, dependency, secrets) across **organizations/projects** (not just individual repos).
    - It can optionally add **Pull Request annotations** (a write-back action) but only when you explicitly enable/configure that feature.
 
-!!! note
-    Opt out (disable Defender): In [terraform-infrastructure/terraform.tfvars](https://github.com/Cloud2BR-MSFTLearningHub/Agentic-DevOps-AI-Shopping/blob/main/terraform-infrastructure/terraform.tfvars), set:
-
-    - `enable_defender_for_cloud = false`
-    - `enable_defender_devops_security = false`
+> **Note:**
+> Opt out (disable Defender): In [terraform-infrastructure/terraform.tfvars](https://github.com/Cloud2BR-MSFTLearningHub/Agentic-DevOps-AI-Shopping/blob/main/terraform-infrastructure/terraform.tfvars), set:
+>
+> - `enable_defender_for_cloud = false`
+> - `enable_defender_devops_security = false`
 
 ### If the Azure portal blade errors
 
@@ -199,11 +199,11 @@ This repo supports two complementary “Defender” scenarios:
 - **Agent implementations (examples)**: `src/app/agents/`
 - **Product catalog helper/plugin (if used)**: `src/app/agents/product_information_plugin.py`
 
-!!! warning "Important"
-    A2A vs the default deployed chat runtime:
-
-    - **A2A server path**: event/task oriented framework under `src/a2a/` (only available if you deploy/run that server)
-    - **Default path**: `/ws` WebSocket chat + routing + sequential handoffs to real Foundry agents (no event queue required for the default flow)
+> **Warning: Important**
+> A2A vs the default deployed chat runtime:
+>
+> - **A2A server path**: event/task oriented framework under `src/a2a/` (only available if you deploy/run that server)
+> - **Default path**: `/ws` WebSocket chat + routing + sequential handoffs to real Foundry agents (no event queue required for the default flow)
 
 ## Architecture
 
