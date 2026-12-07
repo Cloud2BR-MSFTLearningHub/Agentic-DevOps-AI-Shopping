@@ -21,10 +21,22 @@
 ## Prerequisites
 
 - An `Azure subscription is required`. All other resources, including instructions for creating a Resource Group, are provided in this workshop.
-- `Contributor role assigned or any custom role that allows`: access to manage all resources, and the ability to deploy resources within subscription.
+- Permissions to manage required resources and create role assignments at the
+  appropriate scopes. Contributor alone cannot create role assignments. The
+  default Defender configuration also changes subscription-level settings.
 - Please ensure that:
   - [Terraform is installed on your local machine](https://developer.hashicorp.com/terraform/tutorials/azure-get-started/install-cli#install-terraform).
   - [Install the Azure CLI](https://learn.microsoft.com/en-us/cli/azure/install-azure-cli) to work with both Terraform and Azure commands.
+  - Python and the `PowerShell` command for local provisioning scripts.
+
+!!! warning "Demo limitations and costs"
+    Defender plans and both DevOps connector resources are enabled by default
+    in the variables and may incur costs or require authorization. The sample
+    also enables the ACR admin account and public Key Vault access, and handles
+    storage, Search, and Cosmos keys. Protect Terraform state and review access
+    settings. The configured GPT-4o-mini version is deprecated; see the
+    [model retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule).
+    No Azure deployment was performed during this documentation review.
 
 ### Azure Resource Providers to Register
 
@@ -86,12 +98,15 @@ Templates structure:
 
 ## Optional: Microsoft Defender for Cloud
 
-This Terraform setup includes an opt-in configuration to enable **Microsoft Defender for Cloud** plans at the subscription scope.
+This Terraform setup enables **Microsoft Defender for Cloud** plans at the
+subscription scope by default; explicitly opt out if they are not intended.
 
 !!! warning "Important"
     Enabling Defender plans can incur additional costs in your Azure subscription.
 
-- To enable, set `enable_defender_for_cloud = true` in `terraform.tfvars` and optionally adjust `defender_for_cloud_plans`.
+- To opt out, set `enable_defender_for_cloud = false` in `terraform.tfvars`.
+  Separately set `enable_defender_devops_security = false` to disable connector
+  provisioning. Review the plan before applying.
 
 ## How to execute it
 

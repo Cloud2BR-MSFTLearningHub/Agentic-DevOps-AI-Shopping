@@ -1,6 +1,6 @@
 # Troubleshooting Guide - Overview
 
-> This guide covers common issues you may encounter when deploying and running this Azure AI Shopping demo application.
+> This guide covers common issues when deploying and running the Azure AI Shopping demo. No Azure deployment was performed during the December 2026 documentation review.
 
 <details markdown="1">
 <summary><b>Table of Content</b> (Click to expand)</summary>
@@ -35,7 +35,7 @@ ERROR: Python is not installed or not in PATH
 
 **Solution**:
 
-- Install Python 3.8+ from <https://www.python.org/downloads/>
+- The container uses Python 3.11; install a compatible Python version from <https://www.python.org/downloads/>
 - Ensure Python is added to your system PATH during installation
 - Verify installation: `python --version`
 
@@ -124,47 +124,18 @@ az account set --subscription <subscription-id>
 
 - Public Network Access Disabled
 
-> If your Cosmos DB has public network access disabled, your local machine or Codespace VM cannot connect.
-
-**Solution via Azure Portal**:
-
-- Navigate to your Cosmos DB account in the Azure portal
-- Select **Networking** from the Settings menu
-- Ensure **Public network access** is set to **All networks**
-- Click **Save**
-- Wait a few minutes for the change to propagate
-- Try running the script again
-
-**Solution via Azure CLI**:
-
-```powershell
-az cosmosdb update \
-  --name <cosmos-account-name> \
-  --resource-group <resource-group-name> \
-  --enable-public-network true
-```
+> Check the approved network path, private DNS and firewall rules. Do not enable
+> access from all networks as a generic troubleshooting step.
 
 - Insufficient Permissions: Your Azure account needs appropriate role assignments on the Cosmos DB account.
 
 **Required roles**:
 
-- `Cosmos DB Built-in Data Contributor` (for read/write access)
-- Or `Contributor` at the resource group level
+- `Cosmos DB Built-in Data Contributor` can provide SQL data-plane read/write access when appropriately scoped.
+- Azure Resource Manager `Contributor` at the resource group level alone does not grant Cosmos DB SQL data-plane access.
 
-**Solution via Azure CLI**:
-
-```powershell
-# Get your user object ID
-$userId = (az ad signed-in-user show --query id -o tsv)
-
-# Assign Cosmos DB Data Contributor role
-az cosmosdb sql role assignment create \
-  --account-name <cosmos-account-name> \
-  --resource-group <resource-group-name> \
-  --role-definition-id 00000000-0000-0000-0000-000000000002 \
-  --principal-id $userId \
-  --scope "/"
-```
+Assign only the required data-plane role and scope after checking the
+[Cosmos DB RBAC documentation](https://learn.microsoft.com/en-us/azure/cosmos-db/how-to-setup-rbac).
 
 ## Connection Timeout
 
@@ -176,7 +147,7 @@ ERROR: Request timeout
 
 - Check your network connection
 - Verify Cosmos DB firewall settings allow your IP address
-- Ensure public network access is enabled (see above)
+- Confirm the approved private or restricted public network path is reachable
 - Check if Azure services are experiencing outages: <https://status.azure.com/>
 
 ## CSV File Not Found
@@ -187,9 +158,7 @@ WARNING: CSV data file not found at data/updated_product_catalog(in).csv
 
 **Solution**: Download or place the product catalog CSV file in the `src/data/` directory:
 
-```bash
-curl -o src/data/updated_product_catalog(in).csv https://raw.githubusercontent.com/microsoft/TechWorkshop-L300-AI-Apps-and-agents/main/src/data/updated_product_catalog(in).csv
-```
+Verify the file source and expected schema before replacing or downloading it.
 
 ## CSV Parsing Error
 
@@ -212,11 +181,8 @@ ERROR: .env file not found
 
 **Solution**:
 
-```bash
-# Run Terraform to generate the .env file
-cd terraform-infrastructure
-terraform apply -auto-approve
-```
+Review the configuration and Terraform plan before applying. Protect the generated
+file and do not commit credentials.
 
 ## Failed to Authenticate to Cosmos DB
 
@@ -229,7 +195,7 @@ ERROR: Failed to authenticate to Cosmos DB using DefaultAzureCredential and no v
 - Ensure your `.env` file is properly generated with correct keys
 - Run `terraform apply` again if needed
 - Check that `COSMOS_DB_ENDPOINT` and `COSMOS_DB_KEY` are set correctly in `.env`
-- The script will automatically try AAD authentication first, then fall back to key-based auth
+- Check the specific script's configured authentication mode and Cosmos DB data-plane permissions. Avoid exposing keys while troubleshooting.
 
 ## Resource Already Exists
 
@@ -240,7 +206,7 @@ ERROR: A resource with the ID already exists
 **Solution**:
 
 - Import the existing resource: `terraform import <resource_type>.<name> <azure_resource_id>`
-- Or destroy and recreate: `terraform destroy` then `terraform apply`
+- Do not destroy and recreate resources as a routine retry; review ownership and impact first
 - Check for resources in other resource groups with the same name
 
 ## Insufficient Permissions
@@ -251,7 +217,7 @@ ERROR: The client does not have authorization to perform action
 
 **Solution**:
 
-- Ensure your Azure account has `Contributor` or `Owner` role on the subscription or resource group
+- Verify resource permissions and, where required, permission to create role assignments. Contributor alone cannot create Azure RBAC role assignments.
 - Check if specific Azure policies are blocking resource creation
 - Contact your Azure administrator to grant necessary permissions
 
@@ -299,7 +265,8 @@ $env:AZURE_LOG_LEVEL = "DEBUG"
 python pipelines/script.py
 ```
 
-**App (UI error details)**: Include traceback details in WebSocket error payloads.
+**App (UI error details)**: Tracebacks can disclose sensitive information. Enable
+only in an isolated environment and disable before sharing or production use.
 
 ```powershell
 $env:A2A_DEBUG = "true"
@@ -309,7 +276,7 @@ $env:A2A_DEBUG = "true"
 
 ```bash
 export TF_LOG=DEBUG
-terraform apply
+terraform plan
 ```
 
 ## Check Azure Service Health
@@ -318,26 +285,16 @@ terraform apply
 
 ## Clean Up and Retry
 
-> Sometimes a clean slate helps:
-
-```bash
-# Clean Python environment
-Remove-Item -Recurse -Force venv
-python -m venv venv
-
-# Clean Terraform state (use with caution)
-terraform destroy
-Remove-Item -Recurse -Force .terraform
-terraform init
-terraform apply
-```
+Identify the failed stage, inspect the plan and logs, and retry only after
+understanding the cause. Protect state and logs, which can contain secrets. Never
+delete state or destroy resources merely to retry a deployment.
 
 ## Still Having Issues?
 
 > If you continue experiencing problems:
 
-1. Check the [GitHub repository issues](https://github.com/MicrosoftCloudEssentials-LearningHub/Agentic-DevOps-AI-Shopping/issues)
+1. Check the [GitHub repository issues](https://github.com/Cloud2BR-MSFTLearningHub/Agentic-DevOps-AI-Shopping/issues)
 2. Review Azure documentation for specific services
 3. Enable detailed logging as described above
 4. Collect error messages, logs, and configuration details
-5. Create a new issue with detailed information about your problem
+5. Redact secrets, personal data and state before creating an issue

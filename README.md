@@ -1,7 +1,17 @@
 # Demo: Zava AI Shopping Assistant <br/> Multi-Agent Architecture with A2A Protocol - Overview
 
 > **Warning: Important**
-> Disclaimer: This repository contains a demo of `Zava AI Shopping Assistant`, a multi-agent system implementing Agent-to-Agent (A2A) protocol for e-commerce. It features a fully automated `"Zero-Touch" deployment` pipeline orchestrated by Terraform, which `provisions infrastructure, ingests data, creates specialized AI agents with delegation patterns in MSFT Foundry, and deploys the complete A2A application stack.` Feel free to modify this as needed, it's just a reference. Please refer [TechWorkshop L300: AI Apps and Agents](https://microsoft.github.io/TechWorkshop-L300-AI-Apps-and-agents/), and if needed contact Microsoft directly: [Microsoft Sales and Support](https://support.microsoft.com/contactus?ContactUsExperienceEntryPointAssetId=S.HP.SMC-HOME) for more guidance. There are tons of free resources out there, all eager to support!
+> This reference demo combines a default multi-agent WebSocket chat application
+> with an optional A2A-style server. Terraform attempts to provision resources,
+> data, agents, and the application; success depends on model access, permissions,
+> local tools, APIs, and quotas. No Azure deployment was performed during the
+> December 2026 documentation review.
+
+> **Warning: Model lifecycle**
+> The deployment script configures `gpt-4o-mini` version `2024-07-18`, which is
+> deprecated and scheduled to retire April 14, 2027. Verify the
+> [model retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule),
+> availability and API compatibility before deploying and test any replacement.
 
 <details markdown="1">
 <summary><b>List of References</b> (Click to expand)</summary>
@@ -36,20 +46,25 @@
 </div>
 
 > **Warning: Important**
-> The deployment process typically takes 15-20 minutes
+> Deployment duration varies with resource provisioning, model access, and builds.
 >
 > 1. Pick a deployment approach (Container Apps or App Service)
 > 2. Adjust [terraform.tfvars](https://github.com/Cloud2BR-MSFTLearningHub/Agentic-DevOps-AI-Shopping/blob/main/terraform-infrastructure/terraform.tfvars) values
 > 2. Initialize terraform with `terraform init`. Click here to [understand more about the deployment process](./terraform-infrastructure/README.md)
-> 3. Run `terraform apply`, you can also leverage `terraform apply -auto-approve`.
+> 3. Review `terraform plan`, then apply only an approved configuration.
 
 ## Prerequisites
 
 - An `Azure subscription is required`. All other resources, including instructions for creating a Resource Group, are provided in this workshop.
-- `Contributor role assigned or any custom role that allows`: access to manage all resources, and the ability to deploy resources within subscription.
+- Deployment permissions to manage required resources, create role assignments,
+  and, when enabled, manage subscription-level Defender settings. Contributor
+  alone cannot create Azure RBAC role assignments.
 - Please ensure that:
   - [Terraform is installed on your local machine](https://developer.hashicorp.com/terraform/tutorials/azure-get-started/install-cli#install-terraform).
   - [Install the Azure CLI](https://learn.microsoft.com/en-us/cli/azure/install-azure-cli) to work with both Terraform and Azure commands.
+  - Ensure Python and the `PowerShell` command are available to the local scripts.
+  - Review the sample's public Key Vault access, ACR admin account, keys, and
+    Terraform state protection before deployment.
 
 ### Azure Resource Providers to Register
 
@@ -117,8 +132,8 @@
 - **Intent routing + handoff planning**: Classifies user intent and plans a multi-step sequence of agent calls (instead of a single “one agent answers everything” flow)
 - **Factual data integration (pipeline-first)**: Terraform runs pipelines that ingest the catalog into **Azure Cosmos DB** and build an **Azure AI Search** index; runtime lookups can be enabled/extended as needed
 - **Real persistent agents**: Uses Azure AI Foundry Agents with saved runtime IDs (OpenAI-style `asst_*`) provisioned during deployment
-- **Zero-touch deployment**: `terraform apply` provisions infra, ingests data, creates/updates agents, wires secrets/config, and deploys the Container Apps revision
-- **UI-visible diagnostics**: Correlated `error_id` responses and optional tracebacks via `A2A_DEBUG=true` for faster troubleshooting
+- **Automated deployment attempt**: Terraform invokes local scripts for infrastructure, data, agents, and the selected app target. Inspect results; some scripts report model deployment failures without failing the apply.
+- **UI-visible diagnostics**: Correlated `error_id` responses and optional tracebacks via `A2A_DEBUG=true`; expose debug details only in a controlled environment.
 - **Optional A2A server included**: `src/a2a/` contains an A2A-style server framework, but it is not the default Container Apps entrypoint unless you deploy it explicitly
 
 > **Note:**
@@ -137,7 +152,7 @@
 This repo supports two complementary “Defender” scenarios:
 
 1. **Microsoft Defender for Cloud (workload protection / cloud posture)**
-   - This repo includes an opt-in Terraform configuration to enable Defender for Cloud plans at the subscription scope.
+   - This repo enables Defender for Cloud plans by default at the subscription scope; explicitly opt out if not intended.
   - Toggle via `enable_defender_for_cloud` in [terraform-infrastructure/terraform.tfvars](https://github.com/Cloud2BR-MSFTLearningHub/Agentic-DevOps-AI-Shopping/blob/main/terraform-infrastructure/terraform.tfvars) (or the example `tfvars` files above).
    - Note: enabling Defender plans can incur Azure costs.
 
@@ -207,45 +222,25 @@ This repo supports two complementary “Defender” scenarios:
 
 ## Architecture
 
+The default deployment follows the WebSocket path below. The A2A-style server
+is a separate optional entrypoint; this diagram does not assert protocol
+conformance or automatic access to Cosmos DB or Search at runtime.
+
 ```mermaid
 graph TD
     User[User] <--> UI[Chat Interface]
-    UI <--> App[FastAPI Application]
-    App <--> A2A[A2A Protocol Server]
-    A2A <--> EventQueue[Event Queue]
-    A2A <--> Coordinator[A2A Coordinator]
-
-    Coordinator -->|A2A Protocol| Router{Agent Router}
-    Router -->|Task Delegation| Cora[Cora Agent]
-    Router -->|Design Tasks| Design[Interior Design Agent]
-    Router -->|Inventory Events| Inventory[Inventory Agent]
-    Router -->|Loyalty Tasks| Loyalty[Loyalty Agent]
-    Router -->|Cart Events| Cart[Cart Agent]
-    Router -->|Product Tasks| ProductMgr[Product Manager]
-
-    ProductMgr -->|Marketing Tasks| Marketing[Marketing Agent]
-    ProductMgr -->|Ranking Tasks| Ranker[Ranker Agent]
-    ProductMgr -->|Factual Data| Plugin[Product Info Plugin]
-
-    subgraph "A2A Communication"
-        EventQueue <--> Cora
-        EventQueue <--> Design
-        EventQueue <--> Inventory
-        EventQueue <--> Loyalty
-        EventQueue <--> Cart
-        EventQueue <--> ProductMgr
-        EventQueue <--> Marketing
-        EventQueue <--> Ranker
-    end
-
-    Inventory -->|Query| Search[Azure AI Search]
-    Inventory -->|Lookup| Cosmos[Cosmos DB]
-    Plugin -->|Catalog| PredefinedData[Product Catalog Data]
+    UI <--> App[Default WebSocket chat]
+    App --> Router[Intent routing and handoff planning]
+    Router --> Agents[Configured Foundry agents]
+    Pipeline[Data ingestion scripts] --> Cosmos[Cosmos DB]
+    Pipeline --> Search[Azure AI Search]
+    Optional[Optional A2A-style server] --> Coordinator[Coordinator and task framework]
 ```
 
 ## What Happens Under the Hood?
 
-> When you run `terraform apply`, the following automated sequence occurs:
+> The configuration is intended to perform the following sequence. Inspect each
+> stage and verify resources independently; an apply is not proof of end-to-end success.
 
 1. **Infrastructure Provisioning**:
    - Creates Resource Group, Cosmos DB, MSFT Foundry, AI Search, Storage Account, Key Vault, and Container Registry (ACR).
